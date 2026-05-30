@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>202605 広告成果最大化シミュレーション</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  font-family:'Helvetica Neue',Arial,'Hiragino Kaku Gothic Pro','Yu Gothic Medium',sans-serif;
+  background:#060d1f;
+  margin:0;padding:0;
+  overflow:hidden;user-select:none;
+}
+#sc{position:fixed;top:0;left:0;transform-origin:top left;}
+#sw{width:1280px;height:720px;position:relative;overflow:hidden;}
+.slide{
+  width:1280px;height:720px;position:absolute;top:0;left:0;
+  opacity:0;pointer-events:none;transition:opacity 0.35s ease;
+  display:flex;flex-direction:column;
+}
+.slide.active{opacity:1;pointer-events:all;}
+
+/* Header bar */
+.hbar{
+  background:#0d1b3e;color:#fff;
+  padding:14px 40px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.hbar h2{font-size:17px;font-weight:700;letter-spacing:0.03em;}
+.hbar .tag{
+  font-size:11px;background:#3b82f6;color:#fff;
+  padding:3px 10px;border-radius:20px;letter-spacing:0.05em;
+}
+
+/* Slide body */
+.body{
+  background:#f1f5f9;flex:1;
+  padding:22px 40px;
+  display:flex;flex-direction:column;gap:14px;overflow:hidden;
+}
+.body.white{background:#fff;}
+
+/* Cards */
+.card{background:#fff;border-radius:8px;padding:18px;box-shadow:0 1px 6px rgba(0,0,0,.08);}
+.card-title{font-size:12px;font-weight:700;color:#0d1b3e;margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid #0d1b3e;letter-spacing:0.05em;}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+
+/* Tables */
+table{width:100%;border-collapse:collapse;}
+th{background:#0d1b3e;color:#fff;padding:8px 10px;font-size:12px;font-weight:600;text-align:center;}
+td{padding:7px 10px;text-align:center;border-bottom:1px solid #e2e8f0;font-size:13px;color:#1e293b;}
+tr:nth-child(even) td{background:#f8fafc;}
+.hl td{background:#fef9c3!important;font-weight:700;border-top:2px solid #d97706;border-bottom:2px solid #d97706;}
+
+/* Scenario tables - compact */
+.stbl th{font-size:10.5px;padding:6px 5px;}
+.stbl td{font-size:11px;padding:5px 5px;}
+
+/* Status */
+.g{color:#16a34a;font-weight:700;}
+.o{color:#d97706;font-weight:700;}
+.r{color:#dc2626;font-weight:700;}
+
+/* Metric cards */
+.mcard{background:#fff;border-radius:8px;padding:16px;text-align:center;box-shadow:0 1px 6px rgba(0,0,0,.08);}
+.mcard .ml{font-size:10px;color:#64748b;letter-spacing:0.08em;margin-bottom:4px;}
+.mcard .mv{font-size:26px;font-weight:800;color:#0d1b3e;}
+.mcard .ms{font-size:11px;color:#94a3b8;margin-top:3px;}
+.mcard.pos .mv{color:#16a34a;}
+.mcard.neg .mv{color:#dc2626;}
+.mcard.blue{background:#0d1b3e;border:2px solid #3b82f6;}
+.mcard.blue .ml,.mcard.blue .ms{color:#64748b;}
+.mcard.blue .mv{color:#60a5fa;font-size:22px;}
+
+/* Text elements */
+.desc{font-size:14px;color:#475569;line-height:1.75;}
+.pts{list-style:none;display:flex;flex-direction:column;gap:10px;}
+.pts li{display:flex;align-items:flex-start;gap:10px;font-size:14px;color:#1e293b;line-height:1.65;}
+.pts li::before{content:'▸';color:#3b82f6;flex-shrink:0;}
+.formula{background:#0d1b3e;color:#60a5fa;border-radius:8px;padding:14px 24px;font-size:20px;font-weight:700;text-align:center;letter-spacing:0.05em;}
+.warn{background:#fff7ed;border-left:4px solid #f59e0b;border-radius:4px;padding:12px 16px;font-size:13px;color:#78350f;line-height:1.65;}
+.info{background:#eff6ff;border-left:4px solid #3b82f6;border-radius:4px;padding:12px 16px;font-size:13px;color:#1e40af;line-height:1.65;}
+.succ{background:#f0fdf4;border-left:4px solid #22c55e;border-radius:4px;padding:12px 16px;font-size:13px;color:#14532d;line-height:1.65;}
+.note{font-size:11px;color:#64748b;line-height:1.6;}
+
+/* ===== COVER ===== */
+#s1{background:linear-gradient(155deg,#060d1f 0%,#0d1b3e 45%,#1a3a7a 100%);}
+.cover-l{flex:1;display:flex;flex-direction:column;justify-content:center;padding:60px 56px;color:#fff;}
+.cover-l .eye{font-size:11px;letter-spacing:0.2em;color:#60a5fa;margin-bottom:14px;text-transform:uppercase;}
+.cover-l h1{font-size:36px;font-weight:800;line-height:1.25;margin-bottom:18px;max-width:640px;}
+.cover-l .sub{font-size:16px;color:#94a3b8;line-height:1.7;max-width:580px;margin-bottom:48px;}
+.cover-l .date{font-size:13px;color:#475569;}
+.cover-r{
+  width:300px;flex-shrink:0;
+  background:rgba(59,130,246,0.08);
+  border-left:1px solid rgba(59,130,246,0.25);
+  display:flex;flex-direction:column;justify-content:center;
+  align-items:center;gap:28px;padding:40px 28px;
+}
+.cstat{text-align:center;}
+.cstat .cl{font-size:10px;color:#60a5fa;letter-spacing:0.12em;margin-bottom:5px;}
+.cstat .cv{font-size:30px;font-weight:800;color:#fff;}
+.cstat .cs{font-size:11px;color:#64748b;margin-top:3px;}
+.cover-row{display:flex;width:100%;}
+
+/* ===== MECHANISM ===== */
+.mech-card{background:#fff;border-radius:10px;padding:22px;box-shadow:0 1px 6px rgba(0,0,0,.08);}
+.mech-num{width:32px;height:32px;border-radius:50%;background:#0d1b3e;color:#fff;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;}
+.mech-title{font-size:15px;font-weight:700;color:#0d1b3e;margin-bottom:8px;}
+.mech-desc{font-size:13px;color:#475569;line-height:1.7;}
+.mech-tag{display:inline-block;margin-top:10px;background:#eff6ff;color:#1d4ed8;font-size:11px;padding:3px 10px;border-radius:20px;font-weight:600;}
+
+/* ===== NAVIGATION ===== */
+.nbtn{
+  position:fixed;top:50%;transform:translateY(-50%);
+  background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.18);
+  color:#fff;width:44px;height:44px;border-radius:50%;cursor:pointer;
+  font-size:22px;display:flex;align-items:center;justify-content:center;
+  transition:all 0.2s;z-index:200;
+}
+.nbtn:hover{background:rgba(255,255,255,0.22);}
+#np{left:14px;}#nn{right:14px;}
+#pb{position:fixed;bottom:0;left:0;height:3px;background:#3b82f6;transition:width 0.3s;}
+#dots{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:200;}
+.dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,0.3);cursor:pointer;transition:all 0.25s;}
+.dot.active{background:#3b82f6;width:20px;border-radius:3px;}
+#cnt{position:fixed;bottom:8px;right:20px;color:rgba(255,255,255,0.35);font-size:11px;}
+</style>
+</head>
+<body>
+<div id="sc"><div id="sw">
+
+<!-- ========== SLIDE 1: COVER ========== -->
+<div class="slide active" id="s1">
+  <div class="cover-row" style="height:100%">
+    <div class="cover-l">
+      <div class="eye">2026.05.30 ／ TikTok Digital Advertising</div>
+      <h1>広告成果最大化<br>シミュレーション</h1>
+      <div class="sub">TikTok広告3〜5月の成功実績を起点に、予算拡大時の売上インパクトを<br>Incrementalityの観点から定量的に検討する</div>
+      <div class="date">2026/05/30</div>
+    </div>
+    <div class="cover-r">
+      <div class="cstat"><div class="cl">ベースラインCPA</div><div class="cv">¥3,228</div><div class="cs">TikTok 3〜5月月平均</div></div>
+      <div style="width:60px;height:1px;background:rgba(59,130,246,0.3)"></div>
+      <div class="cstat"><div class="cl">LTV</div><div class="cv">¥7,000</div><div class="cs">損益分岐の基準値</div></div>
+      <div style="width:60px;height:1px;background:rgba(59,130,246,0.3)"></div>
+      <div class="cstat"><div class="cl">損益分岐（実証値シナリオ）</div><div class="cv">¥555K</div><div class="cs">月間広告費</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== SLIDE 2: 目的 ========== -->
+<div class="slide">
+  <div class="hbar"><h2>1. このdocの目的</h2><span class="tag">OBJECTIVE</span></div>
+  <div class="body">
+    <ul class="pts" style="gap:16px;margin-top:8px;">
+      <li><span>トップラインの最大化というビジネス上の目的のために、<strong>再現性のある広告施策の最大化</strong>について検討する。</span></li>
+      <li><span>3〜5月のTikTok広告の成功を起点に、広告費を増やした場合の<strong>売上インパクトを定量的に見極め</strong>、最適予算を提案する。</span></li>
+      <li><span>単純なCPA分析に加えて、広告の<strong>Incrementality（純増分効果）</strong>の観点から広告の真の効果を予測し、予算拡大の可能性を明確にする。</span></li>
+    </ul>
+    <div class="info" style="margin-top:8px;">
+      <strong>キーコンセプト：</strong>広告費を増やしても売上は単純比例では伸びない。①CPAの上昇と②Incrementality（α）の低下という2軸の逓減を踏まえ、<br>真の損益分岐点を特定することがこのdocのゴール。
+    </div>
+  </div>
+</div>
+
+<!-- ========== SLIDE 3: 3月 投資概要 ========== -->
+<div class="slide">
+  <div class="hbar"><h2>2. 結果振り返り：2026年3月 デジタル広告</h2><span class="tag">MARCH RESULTS</span></div>
+  <div class="body">
+    <div class="two">
+      <div class="card">
+        <div class="card-title">投資概要（3月）</div>
+        <table>
+          <tr><th>媒体</th><th>消化金額</th><th>CV数</th><th>CPA</th></tr>
+          <tr><td>TikTok（IFブースト）</td><td>¥143,103</td><td>32</td><td class="g">¥4,472</td></tr>
+          <tr><td>Meta（Proバナー）</td><td>¥148,052</td><td>15</td><td class="r">¥9,870</td></tr>
+          <tr><td>Meta（IFブースト）</td><td>¥101,948</td><td>8</td><td class="r">¥12,744</td></tr>
+          <tr class="hl"><td><strong>合計</strong></td><td><strong>¥393,103</strong></td><td><strong>55</strong></td><td><strong>¥7,147</strong></td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-title">媒体別 LTV比較</div>
+        <table>
+          <tr><th>媒体</th><th>CPA</th><th>LTV比</th><th>評価</th></tr>
+          <tr><td>TikTok IF動画</td><td class="g">¥4,472</td><td>64%</td><td class="g">◎ 黒字</td></tr>
+          <tr><td>Meta バナー</td><td class="r">¥9,870</td><td>141%</td><td class="r">✕ 赤字</td></tr>
+          <tr><td>Meta IFブースト</td><td class="r">¥12,744</td><td>182%</td><td class="r">✕ 最も非効率</td></tr>
+        </table>
+        <div class="succ" style="margin-top:12px;font-size:12px;">
+          <strong>結論：</strong>TikTokインフルエンサー動画が唯一の勝ちフォーマット。MetaはすべてLTVを超過。予算をTikTokに集中させることが合理的。
+        </div>
+      </div>
+    </div>
+    <div class="warn">
+      <strong>⚠️ データ解釈の留意点：</strong>3月は学習フェーズにあり、アルゴリズムが一部クリエイティブへ予算を集中配分。配信量の差が成果の差に直結しているとは限らない。ForYou・Hidamari等の評価は不十分。
+    </div>
+  </div>
+</div>
+
+<!-- ========== SLIDE 4: 4-5月継続 ========== -->
+<div class="slide">
+  <div class="hbar"><h2>TikTok継続結果（2026年4〜5月）</h2><span class="tag">APR–MAY</span></div>
+  <div class="body">
+    <div class="two">
+      <div class="card">
+        <div class="card-title">クリエイター別成果（4〜5月計）</div>
+        <table>
+          <tr><th>クリエイター</th><th>コスト</th><th>CV数</th><th>CPA</th><th>備考</th></tr>
+          <tr><td>Hitomin</td><td>¥4</td><td>0</td><td>—</td><td style="color:#94a3b8;font-size:11px;">3月末停止</td></tr>
+          <tr class="hl"><td><strong>ForYou</strong></td><td>¥78,512</td><td><strong>39</strong></td><td class="g"><strong>¥2,013</strong></td><td style="font-size:11px;">★大幅改善</td></tr>
+          <tr><td>Hidamari</td><td>¥13,978</td><td>2</td><td class="o">¥6,989</td><td>—</td></tr>
+          <tr class="hl"><td><strong>合計（2ヶ月）</strong></td><td><strong>¥92,490</strong></td><td><strong>41</strong></td><td class="g"><strong>¥2,255</strong></td><td>—</td></tr>
+        </table>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="card">
+          <div class="card-title">3→4-5月 CPAの変化</div>
+          <div style="display:flex;align-items:center;gap:16px;justify-content:center;padding:10px 0;">
+            <div style="text-align:center;"><div style="font-size:11px;color:#94a3b8;">3月（ForYou）</div><div style="font-size:28px;font-weight:800;color:#dc2626;">¥20,151</div></div>
+            <div style="font-size:24px;color:#3b82f6;">→</div>
+            <div style="text-align:center;"><div style="font-size:11px;color:#94a3b8;">4〜5月（ForYou）</div><div style="font-size:28px;font-weight:800;color:#16a34a;">¥2,013</div></div>
+          </div>
+        </div>
+        <div class="info">
+          <strong>改善の理由：</strong>Hitomin停止後にForYouへ予算が集中したことで、アルゴリズムの学習が加速。コンテンツ品質の優劣ではなく、<strong>配信量確保によるアルゴリズム最適化</strong>の結果。3月の学習フェーズ仮説を裏付ける。
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== SLIDE 5: ベースライン ========== -->
+<div class="slide">
+  <div class="hbar"><h2>TikTok 3〜5月累計：ベースラインの確立</h2><span class="tag">BASELINE</span></div>
+  <div class="body">
+    <div class="card">
+      <div class="card-title">3〜5月 月別推移</div>
+      <table>
+        <tr><th>期間</th><th>広告費</th><th>CV数</th><th>CPA</th><th>主なクリエイター</th></tr>
+        <tr><td>3月</td><td>¥143,103</td><td>32</td><td class="o">¥4,472</td><td>Hitomin（予算の81%）</td></tr>
+        <tr><td>4〜5月（2ヶ月計）</td><td>¥92,490</td><td>41</td><td class="g">¥2,255</td><td>ForYou（主力）</td></tr>
+        <tr class="hl"><td><strong>月平均（3ヶ月）</strong></td><td><strong>¥78,531</strong></td><td><strong>24</strong></td><td class="g"><strong>¥3,228</strong></td><td>—</td></tr>
+      </table>
+    </div>
+    <div class="three">
+      <div class="mcard"><div class="ml">月間広告費（ベースライン）</div><div class="mv">¥79K</div><div class="ms">3〜5月平均</div></div>
+      <div class="mcard pos"><div class="ml">ベースラインCPA</div><div class="mv">¥3,228</div><div class="ms">LTV ¥7,000 の 46%</div></div>
+      <div class="mcard blue"><div class="ml">Incrementality α（仮置き）</div><div class="mv">0.90</div><div class="ms">TikTok実証値：非増分率10%</div></div>
+    </div>
+    <div class="succ">
+      <strong>Incremental CPA（現状）：</strong>¥3,228 ÷ 0.90 = <strong>¥3,587</strong>　→　LTV ¥7,000 まで大きく余裕あり。予算拡大の余地は十分存在する。
+    </div>
+  </div>
+</div>
+
+<!-- ========== SLIDE 6: なぜ単純比例しないか ========== -->
+<div class="slide">
+  <div class="hbar"><h2>予算を増やしても売上は単純比例しない理由</h2><span class="tag">DIMINISHING RETURNS</span></div>
+  <div class="body">
+    <div class="two" style="flex:1;">
+      <div class="mech-card">
+        <div class="mech-num">①</div>
+        <div class="mech-title">CPA上昇（コスト面の逓減）</div>
+        <div class="mech-desc">
+          予算を増やすと、最もコンバートしやすいオーディエンス（高インテント層）から順に獲得済みになり、残るのはコンバートしにくい層のみになる。また入札競争が激化し、CPCが上昇する。
+          <br><br>
+          <strong>実証：</strong>Wharton School研究では広告弾力性≈0.1（広告費1%増→売上0.1%増）。凹型レスポンスカーブが最も実証に支持される形状。
+        </div>
+        <span class="mech-tag">オーディエンス枯渇 ＋ 入札競争</span>
+      </div>
+      <div class="mech-card">
+        <div class="mech-num">②</div>
+        <div class="mech-title">α低下（質面の逓減）</div>
+        <div class="mech-desc">
+          リーチを拡大するほど、「広告がなくてもオーガニックで来ていた顧客」まで取り込む割合が増える。これをIncrementality率（α）の低下と呼ぶ。
+          <br><br>
+          <strong>実証：</strong>Triple Whale（2025）によるとTikTokの非増分率は10%（α≈0.90）。予算拡大とともにこのαが低下し始める。
+        </div>
+        <span class="mech-tag">広告なしでも来た顧客の混入増加</span>
+      </div>
+    </div>
+    <div class="warn">
+      <strong>2軸が同時に悪化する：</strong>予算増加 → CPA↑（分子増）× α↓（分母減）= Incremental CPA は単純なCPA上昇より<strong>加速度的に</strong>悪化する。
+    </div>
+  </div>
+</div>
+
+<!-- ========== SLIDE 7: Incremental CPA定義 ========== -->
+<div class="slide">
+  <div class="hbar"><h2>Incremental CPAとは ／ TikTokのα実証値</h2><span class="tag">INCREMENTALITY</span></div>
+  <div class="body">
+    <div class="formula">Incremental CPA　＝　CPA　÷　α　　|　　損益分岐条件：Incremental CPA ＜ LTV（¥7,000）</div>
+    <div class="two">
+      <div class="card">
+        <div class="card-title">CPAとIncremental CPAの違い（現状 ¥79K/月）</div>
+        <table>
+          <tr><th>指標</th><th>計算</th><th>値</th><th>意味</th></tr>
+          <tr><td>報告CPA</td><td>¥79,000 ÷ 24件</td><td class="g">¥3,228</td><td>広告マネージャー計上の全CV</td></tr>
+          <tr><td>真の増分CV</td><td>24 × 0.90</td><td>22件</td><td>広告なしでは来なかった顧客</td></tr>
+          <tr class="hl"><td>Incremental CPA</td><td>¥79,000 ÷ 22件</td><td class="g">¥3,587</td><td>真の獲得コスト</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-title">TikTok α実証値（Triple Whale 2025）</div>
+        <table>
+          <tr><th>媒体</th><th>非増分率</th><th>α（増分率）</th><th>評価</th></tr>
+          <tr class="hl"><td><strong>TikTok</strong></td><td>10%</td><td class="g"><strong>α ≈ 0.90</strong></td><td class="g">◎ 高インクリメンタル</td></tr>
+          <tr><td>Meta</td><td>38%</td><td class="r">α ≈ 0.62</td><td class="r">✕ 低い</td></tr>
+        </table>
+        <div class="info" style="margin-top:10px;font-size:12px;">
+          インフルエンサー動画（Spark Ads相当）は標準バナー比CPA 30〜50%低い。（Benly Benchmarks 2025）
+        </div>
+      </div>
+    </div>
+    <div class="note" style="padding:0 4px;">
+      ベースラインのCPA逓減モデル：CPA(x) = ¥3,228 × (x ÷ ¥79,000)^β　β値はWharton・Recastの実証データより設定（8倍の予算増でCPA1.8倍 → β≈0.28）
+    </div>
+  </div>
+</div>
+
+<!-- ========== SLIDE 8: シナリオA ========== -->
+<div class="slide">
+  <div class="hbar"><h2>シミュレーション：シナリオA（保守的　β = 0.40）</h2><span class="tag">SCENARIO A</span></div>
+  <div class="body white">
+    <div class="stbl">
+      <table>
+        <tr><th>月間広告費</th><th>推計CPA</th><th>α</th><th>Inc.CPA</th><th>CV数</th><th>増分CV</th><th>増分売上</th><th>純利益</th><th>純利益/増分CV</th><th>判定</th></tr>
+        <tr><td>¥79K（現状）</td><td>¥3,228</td><td>0.90</td><td>¥3,587</td><td>24</td><td>22</td><td>¥154K</td><td class="g">+¥75K</td><td class="g">+¥3,413</td><td class="g">◎</td></tr>
+        <tr><td>¥150K</td><td>¥4,171</td><td>0.86</td><td>¥4,850</td><td>36</td><td>31</td><td>¥217K</td><td class="g">+¥67K</td><td class="g">+¥2,150</td><td class="g">◎</td></tr>
+        <tr><td>¥300K</td><td>¥5,504</td><td>0.80</td><td>¥6,880</td><td>55</td><td>44</td><td>¥308K</td><td class="o">+¥8K</td><td class="o">+¥120</td><td class="o">◯</td></tr>
+        <tr class="hl"><td><strong>¥305K（損益分岐）</strong></td><td>¥5,520</td><td>0.80</td><td><strong>¥7,000</strong></td><td>55</td><td>44</td><td>¥308K</td><td><strong>±¥0</strong></td><td>¥0</td><td>← 損益分岐</td></tr>
+        <tr><td>¥500K</td><td>¥6,749</td><td>0.75</td><td>¥8,999</td><td>74</td><td>56</td><td>¥392K</td><td class="r">−¥108K</td><td class="r">−¥1,929</td><td class="r">✕</td></tr>
+      </table>
+    </div>
+    <div class="three">
+      <div class="mcard"><div class="ml">純利益 最大化ポイント</div><div class="mv pos">¥75K</div><div class="ms">¥79K/月（現状）</div></div>
+      <div class="mcard"><div class="ml">損益分岐</div><div class="mv" style="color:#d97706">¥305K/月</div><div class="ms">現状の3.9倍</div></div>
+      <div class="mcard neg"><div class="ml">¥500K時の純損失</div><div class="mv">−¥108K</div><div class="ms">損益分岐を大きく超過</div></div>
+    </div>
+    <div class="note">※ シナリオAはCPA逓減が最も早い悲観的推定。βがFacebook実証値（0.28）より高く、実態より保守的な可能性がある。</div>
+  </div>
+</div>
+
+<!-- ========== SLIDE 9: シナリオB ========== -->
+<div class="slide">
+  <div class="hbar"><h2>シミュレーション：シナリオB（中程度・実証値　β = 0.28）★</h2><span class="tag">SCENARIO B ★</span></div>
+  <div class="body white">
+    <div class="stbl">
+      <table>
+        <tr><th>月間広告費</th><th>推計CPA</th><th>α</th><th>Inc.CPA</th><th>CV数</th><th>増分CV</th><th>増分売上</th><th>純利益</th><th>純利益/増分CV</th><th>判定</th></tr>
+        <tr><td>¥79K（現状）</td><td>¥3,228</td><td>0.90</td><td>¥3,587</td><td>24</td><td>22</td><td>¥154K</td><td class="g">+¥75K</td><td class="g">+¥3,413</td><td class="g">◎</td></tr>
+        <tr class="hl"><td><strong>¥150K</strong></td><td>¥3,864</td><td>0.87</td><td>¥4,442</td><td>39</td><td>34</td><td>¥238K</td><td class="g"><strong>+¥88K</strong></td><td class="g">+¥2,558</td><td class="g">◎</td></tr>
+        <tr><td>¥300K</td><td>¥4,691</td><td>0.84</td><td>¥5,584</td><td>64</td><td>54</td><td>¥378K</td><td class="g">+¥78K</td><td class="g">+¥1,416</td><td class="o">◯</td></tr>
+        <tr><td>¥500K</td><td>¥5,411</td><td>0.81</td><td>¥6,680</td><td>92</td><td>75</td><td>¥525K</td><td class="g">+¥25K</td><td class="g">+¥320</td><td class="o">◯</td></tr>
+        <tr class="hl"><td><strong>¥555K（損益分岐）</strong></td><td>¥5,588</td><td>0.80</td><td><strong>¥7,000</strong></td><td>99</td><td>79</td><td>¥553K</td><td><strong>±¥0</strong></td><td>¥0</td><td>← 損益分岐</td></tr>
+        <tr><td>¥700K</td><td>¥5,945</td><td>0.78</td><td>¥7,622</td><td>118</td><td>92</td><td>¥644K</td><td class="r">−¥56K</td><td class="r">−¥622</td><td class="r">✕</td></tr>
+      </table>
+    </div>
+    <div class="three">
+      <div class="mcard pos"><div class="ml">純利益 最大化ポイント</div><div class="mv">+¥88K</div><div class="ms">¥150K/月（推奨ファーストステップ）</div></div>
+      <div class="mcard"><div class="ml">損益分岐</div><div class="mv" style="color:#d97706">¥555K/月</div><div class="ms">現状の7.0倍</div></div>
+      <div class="mcard blue"><div class="ml">根拠</div><div class="mv" style="font-size:16px;">β=0.28</div><div class="ms">Facebook実証（8倍予算→CPA1.8倍）</div></div>
+    </div>
+    <div class="succ">★ このシナリオが最もファクトベース。利益最大化は¥150K付近だが、損益分岐は¥555Kまであり拡大余地は大きい。</div>
+  </div>
+</div>
+
+<!-- ========== SLIDE 10: シナリオC ========== -->
+<div class="slide">
+  <div class="hbar"><h2>シミュレーション：シナリオC（楽観的　β = 0.20　Spark Ads効果加味）</h2><span class="tag">SCENARIO C</span></div>
+  <div class="body white">
+    <div class="stbl">
+      <table>
+        <tr><th>月間広告費</th><th>推計CPA</th><th>α</th><th>Inc.CPA</th><th>CV数</th><th>増分CV</th><th>増分売上</th><th>純利益</th><th>純利益/増分CV</th><th>判定</th></tr>
+        <tr><td>¥79K（現状）</td><td>¥3,228</td><td>0.90</td><td>¥3,587</td><td>24</td><td>22</td><td>¥154K</td><td class="g">+¥75K</td><td class="g">+¥3,413</td><td class="g">◎</td></tr>
+        <tr><td>¥150K</td><td>¥3,670</td><td>0.89</td><td>¥4,124</td><td>41</td><td>37</td><td>¥259K</td><td class="g">+¥109K</td><td class="g">+¥2,876</td><td class="g">◎</td></tr>
+        <tr><td>¥300K</td><td>¥4,216</td><td>0.87</td><td>¥4,847</td><td>71</td><td>62</td><td>¥434K</td><td class="g">+¥134K</td><td class="g">+¥2,153</td><td class="g">◎</td></tr>
+        <tr class="hl"><td><strong>¥500K</strong></td><td>¥4,671</td><td>0.86</td><td>¥5,431</td><td>107</td><td>92</td><td>¥644K</td><td class="g"><strong>+¥144K</strong></td><td class="g">+¥1,569</td><td class="o">◯</td></tr>
+        <tr><td>¥700K</td><td>¥4,994</td><td>0.84</td><td>¥5,945</td><td>140</td><td>118</td><td>¥826K</td><td class="g">+¥126K</td><td class="g">+¥1,055</td><td class="o">◯</td></tr>
+        <tr><td>¥1M</td><td>¥5,361</td><td>0.82</td><td>¥6,538</td><td>187</td><td>153</td><td>¥1,071K</td><td class="g">+¥71K</td><td class="g">+¥462</td><td class="o">◯</td></tr>
+        <tr class="hl"><td><strong>¥1.3M（損益分岐）</strong></td><td>¥5,640</td><td>0.80</td><td><strong>¥7,000</strong></td><td>231</td><td>185</td><td>¥1,295K</td><td><strong>±¥0</strong></td><td>¥0</td><td>← 損益分岐</td></tr>
+      </table>
+    </div>
+    <div class="three">
+      <div class="mcard pos"><div class="ml">純利益 最大化ポイント</div><div class="mv">+¥144K</div><div class="ms">¥500K/月</div></div>
+      <div class="mcard"><div class="ml">損益分岐</div><div class="mv" style="color:#d97706">¥1.3M/月</div><div class="ms">現状の16倍</div></div>
+      <div class="mcard blue"><div class="ml">根拠</div><div class="mv" style="font-size:14px;">Spark Ads効果</div><div class="ms">インフルエンサー動画CPA 30-50%低</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== SLIDE 11: 損益分岐まとめ ========== -->
+<div class="slide">
+  <div class="hbar"><h2>3シナリオ 損益分岐まとめ</h2><span class="tag">SUMMARY</span></div>
+  <div class="body">
+    <div class="card">
+      <div class="card-title">シナリオ別 損益分岐点</div>
+      <table>
+        <tr><th>シナリオ</th><th>β値</th><th>実証根拠</th><th>損益分岐 月間広告費</th><th>現状からの拡大余地</th></tr>
+        <tr><td>A 保守的</td><td>0.40</td><td>悲観的推定</td><td class="o">¥305K</td><td>約3.9倍</td></tr>
+        <tr class="hl"><td><strong>B 中程度 ★</strong></td><td><strong>0.28</strong></td><td><strong>Facebook実証値</strong></td><td class="g"><strong>¥555K</strong></td><td><strong>約7.0倍</strong></td></tr>
+        <tr><td>C 楽観的</td><td>0.20</td><td>Spark Ads効率加味</td><td>¥1.3M</td><td>約16倍</td></tr>
+      </table>
+    </div>
+    <div class="two">
+      <div class="info">
+        <strong>どのシナリオでも ¥150K/月 まではリスクが低い：</strong><br>
+        保守的シナリオ（A）でも¥150Kまでは純利益+¥67K。実証値シナリオ（B）では+¥88K。最初のステップとして¥150Kへの拡大は全シナリオで推奨される。
+      </div>
+      <div class="warn">
+        <strong>利益最大化 vs トップライン最大化：</strong><br>
+        シナリオBでは純利益が最大になるのは¥150K付近（+¥88K）。¥300K以上は売上は増えるが利益は逓減。目的に応じた最適予算の選択が重要。
+      </div>
+    </div>
+    <div class="note">注：シミュレーションのCPA・α逓減率は仮置きを含む。¥150K→¥300Kと段階的に増やしながら実測値で随時補正する。</div>
+  </div>
+</div>
+
+<!-- ========== SLIDE 12: スケール戦略 ========== -->
+<div class="slide">
+  <div class="hbar"><h2>4. スケール戦略・実施ステップ</h2><span class="tag">ACTION PLAN</span></div>
+  <div class="body">
+    <div class="card">
+      <div class="card-title">段階的拡大計画</div>
+      <table>
+        <tr><th>フェーズ</th><th>月間広告費</th><th>観測期間</th><th>次フェーズへの判断基準</th></tr>
+        <tr><td><span style="display:inline-block;background:#3b82f6;color:#fff;border-radius:4px;padding:2px 8px;font-size:11px;font-weight:700;">Phase 1</span></td><td>¥79K → ¥150K</td><td>4週間</td><td>報告CPA ≦ ¥5,000</td></tr>
+        <tr><td><span style="display:inline-block;background:#6366f1;color:#fff;border-radius:4px;padding:2px 8px;font-size:11px;font-weight:700;">Phase 2</span></td><td>¥150K → ¥300K</td><td>4週間</td><td>報告CPA ≦ ¥5,500</td></tr>
+        <tr><td><span style="display:inline-block;background:#8b5cf6;color:#fff;border-radius:4px;padding:2px 8px;font-size:11px;font-weight:700;">Phase 3</span></td><td>¥300K → ¥500K+</td><td>4〜8週間</td><td>Incremental CPA ≦ ¥7,000を維持</td></tr>
+      </table>
+    </div>
+    <div class="two">
+      <div class="card">
+        <div class="card-title">⛔ 撤退基準（トリップワイヤー）</div>
+        <div class="warn" style="margin-top:0;">
+          報告CPAが <strong>¥5,500</strong> を超えた時点で拡大を停止し、原因を調査する。
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">α計測の方法（Phase 2到達時）</div>
+        <ul class="pts" style="font-size:13px;">
+          <li>ジオ・ホールドアウト：特定地域で広告OFFにして自然CV率を観測</li>
+          <li>TikTok Conversion Lift：プラットフォーム提供のリフト計測</li>
+          <li>簡易時系列分析：広告費変動期の総売上変化を観測</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== SLIDE 13: まとめ ========== -->
+<div class="slide">
+  <div class="hbar"><h2>まとめ：今すぐ取るべきアクション</h2><span class="tag">CONCLUSION</span></div>
+  <div class="body">
+    <div class="three">
+      <div class="card" style="border-top:4px solid #16a34a;">
+        <div style="font-size:24px;margin-bottom:8px;">✅</div>
+        <div class="mech-title">勝ちフォーマット集中</div>
+        <div class="mech-desc">TikTokインフルエンサー動画（ForYou）に全予算を集中。MetaはすべてのフォーマットでLTV超過のため停止。</div>
+      </div>
+      <div class="card" style="border-top:4px solid #3b82f6;">
+        <div style="font-size:24px;margin-bottom:8px;">📈</div>
+        <div class="mech-title">Phase 1：¥150K へ拡大</div>
+        <div class="mech-desc">全シナリオで安全。純利益+¥88K（シナリオB）。まず4週間観測してCPAを確認し、次フェーズへ判断。</div>
+      </div>
+      <div class="card" style="border-top:4px solid #f59e0b;">
+        <div style="font-size:24px;margin-bottom:8px;">🎯</div>
+        <div class="mech-title">α計測を計画</div>
+        <div class="mech-desc">¥300K到達時にホールドアウトテストでαを実測。実測値でシミュレーションを補正し、最適予算を精緻化。</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">アクション一覧</div>
+      <table>
+        <tr><th>#</th><th>アクション</th><th>担当</th><th>期限</th></tr>
+        <tr><td>1</td><td>Meta広告を停止 → TikTok予算に集中</td><td>—</td><td>—</td></tr>
+        <tr><td>2</td><td>TikTok ¥150K/月へ拡大・CPA観測（Phase 1）</td><td>—</td><td>—</td></tr>
+        <tr><td>3</td><td>¥300K/月への拡大判断（Phase 2）</td><td>—</td><td>—</td></tr>
+        <tr><td>4</td><td>ホールドアウトテスト設計・実施（α計測）</td><td>—</td><td>—</td></tr>
+        <tr><td>5</td><td>α実測値でシミュレーション補正・最終予算決定</td><td>—</td><td>—</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+</div></div>
+
+<!-- Navigation -->
+<button class="nbtn" id="np" onclick="cs(-1)">‹</button>
+<button class="nbtn" id="nn" onclick="cs(1)">›</button>
+<div id="pb" class="progress-bar"></div>
+<div id="dots"></div>
+<div id="cnt"></div>
+
+<script>
+let cur=0;
+const slides=document.querySelectorAll('.slide');
+const total=slides.length;
+
+function init(){
+  const d=document.getElementById('dots');
+  slides.forEach((_,i)=>{
+    const dot=document.createElement('div');
+    dot.className='dot'+(i===0?' active':'');
+    dot.onclick=()=>go(i);
+    d.appendChild(dot);
+  });
+  upd();
+}
+
+function go(n){
+  slides[cur].classList.remove('active');
+  cur=Math.max(0,Math.min(n,total-1));
+  slides[cur].classList.add('active');
+  upd();
+}
+
+function cs(d){go(cur+d);}
+
+function upd(){
+  document.querySelectorAll('.dot').forEach((d,i)=>{
+    d.className='dot'+(i===cur?' active':'');
+  });
+  document.getElementById('cnt').textContent=(cur+1)+' / '+total;
+  document.getElementById('pb').style.width=((cur+1)/total*100)+'%';
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key==='ArrowDown')cs(1);
+  if(e.key==='ArrowLeft'||e.key==='ArrowUp')cs(-1);
+});
+
+let tx=0;
+document.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;});
+document.addEventListener('touchend',e=>{
+  const d=tx-e.changedTouches[0].clientX;
+  if(Math.abs(d)>50)cs(d>0?1:-1);
+});
+
+function scale(){
+  const c=document.getElementById('sc');
+  const sx=window.innerWidth/1280;
+  const sy=window.innerHeight/720;
+  const s=Math.min(sx,sy);
+  const ox=(window.innerWidth-1280*s)/2;
+  const oy=(window.innerHeight-720*s)/2;
+  c.style.transform=`translate(${ox}px,${oy}px) scale(${s})`;
+}
+
+window.addEventListener('resize',scale);
+window.addEventListener('load',()=>{init();scale();});
+</script>
+</body>
+</html>
