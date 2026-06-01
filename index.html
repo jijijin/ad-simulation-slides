@@ -13,9 +13,9 @@ body{
   overflow:hidden;user-select:none;
 }
 #sc{position:fixed;top:0;left:0;transform-origin:top left;}
-#sw{width:1280px;height:720px;position:relative;overflow:hidden;}
+#sw{width:1024px;height:576px;position:relative;overflow:hidden;}
 .slide{
-  width:1280px;height:720px;position:absolute;top:0;left:0;
+  width:1024px;height:576px;position:absolute;top:0;left:0;
   opacity:0;pointer-events:none;transition:opacity 0.35s ease;
   display:flex;flex-direction:column;
 }
@@ -65,9 +65,9 @@ tr:nth-child(even) td{background:#f8fafc;}
 
 /* Metric cards */
 .mcard{background:#fff;border-radius:8px;padding:16px;text-align:center;box-shadow:0 1px 6px rgba(0,0,0,.08);}
-.mcard .ml{font-size:10px;color:#64748b;letter-spacing:0.08em;margin-bottom:4px;}
+.mcard .ml{font-size:12px;color:#64748b;letter-spacing:0.08em;margin-bottom:4px;}
 .mcard .mv{font-size:26px;font-weight:800;color:#0d1b3e;}
-.mcard .ms{font-size:11px;color:#94a3b8;margin-top:3px;}
+.mcard .ms{font-size:13px;color:#94a3b8;margin-top:3px;}
 .mcard.pos .mv{color:#16a34a;}
 .mcard.neg .mv{color:#dc2626;}
 .mcard.blue{background:#0d1b3e;border:2px solid #3b82f6;}
@@ -111,6 +111,46 @@ tr:nth-child(even) td{background:#f8fafc;}
 .mech-title{font-size:15px;font-weight:700;color:#0d1b3e;margin-bottom:8px;}
 .mech-desc{font-size:13px;color:#475569;line-height:1.7;}
 .mech-tag{display:inline-block;margin-top:10px;background:#eff6ff;color:#1d4ed8;font-size:11px;padding:3px 10px;border-radius:20px;font-weight:600;}
+
+/* ===== MOBILE ===== */
+@media (max-width: 768px), (orientation:portrait) and (max-width:1024px) {
+  body{overflow-y:auto;}
+  #sc{position:relative!important;transform:none!important;width:100%!important;}
+  #sw{width:100%!important;height:auto!important;overflow:visible!important;}
+  .slide{width:100%!important;height:auto!important;min-height:100svh;position:relative!important;display:none!important;opacity:1!important;pointer-events:none!important;}
+  .slide.active{display:flex!important;pointer-events:all!important;}
+  .hbar{padding:12px 16px!important;}
+  .hbar h2{font-size:15px!important;}
+  .hbar .tag{font-size:10px!important;}
+  .body{padding:14px 14px!important;gap:10px!important;overflow-y:auto!important;}
+  .two,.three{grid-template-columns:1fr!important;}
+  .card{padding:12px!important;}
+  .card-title{font-size:12px!important;}
+  th{font-size:11px!important;padding:6px 5px!important;}
+  td{font-size:12px!important;padding:6px 5px!important;}
+  .stbl{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .stbl table{min-width:700px;}
+  .warn,.info,.succ{font-size:12px!important;}
+  .note{font-size:11px!important;}
+  .pts li{font-size:13px!important;}
+  .mech-desc{font-size:13px!important;}
+  .mech-title{font-size:14px!important;}
+  .formula{font-size:14px!important;padding:10px 14px!important;}
+  .mcard .mv{font-size:20px!important;}
+  .mcard .ml{font-size:11px!important;}
+  .mcard .ms{font-size:11px!important;}
+  .cover-row{flex-direction:column!important;}
+  .cover-l{padding:36px 20px 16px!important;}
+  .cover-l h1{font-size:26px!important;}
+  .cover-l .sub{font-size:13px!important;margin-bottom:24px!important;}
+  .cover-r{width:100%!important;flex-direction:row!important;flex-wrap:wrap;padding:16px 20px!important;gap:12px!important;border-left:none!important;border-top:1px solid rgba(59,130,246,0.25)!important;}
+  .cstat{flex:1;min-width:100px;}
+  .cstat .cv{font-size:20px!important;}
+  #pb{display:none;}
+  #dots{bottom:12px;}
+  .dot{width:7px;height:7px;}
+  .dot.active{width:22px;}
+}
 
 /* ===== NAVIGATION ===== */
 .nbtn{
@@ -513,7 +553,7 @@ function init(){
 
 function go(n){
   slides[cur].classList.remove('active');
-  cur=Math.max(0,Math.min(n,total-1));
+  cur=(n+total)%total;
   slides[cur].classList.add('active');
   upd();
 }
@@ -540,13 +580,17 @@ document.addEventListener('touchend',e=>{
   if(Math.abs(d)>50)cs(d>0?1:-1);
 });
 
+function isMobile(){
+  return window.innerWidth<=600||(window.innerHeight>window.innerWidth&&window.innerWidth<=768);
+}
 function scale(){
   const c=document.getElementById('sc');
-  const sx=window.innerWidth/1280;
-  const sy=window.innerHeight/720;
+  if(isMobile()){c.style.transform='none';return;}
+  const sx=window.innerWidth/1024;
+  const sy=window.innerHeight/576;
   const s=Math.min(sx,sy);
-  const ox=(window.innerWidth-1280*s)/2;
-  const oy=(window.innerHeight-720*s)/2;
+  const ox=(window.innerWidth-1024*s)/2;
+  const oy=(window.innerHeight-576*s)/2;
   c.style.transform=`translate(${ox}px,${oy}px) scale(${s})`;
 }
 
